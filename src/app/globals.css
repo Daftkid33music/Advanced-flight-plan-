@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #061427;
+  --color-navy-900: #0b1f3a;
+  --color-navy-800: #13305a;
+  --color-navy-700: #1f4377;
+  --color-navy-600: #2d5a96;
+  --color-navy-500: #4a74ad;
+  --color-navy-100: #e6edf7;
+  --color-navy-50: #f2f6fb;
+  --color-surface: #f4f6f9;
+  --color-line: #e2e7ee;
+  --color-line-strong: #cfd6e0;
+  --color-muted: #5f6f86;
+  --color-verified: #1d8a4e;
+  --color-estimated: #b7791f;
+  --color-unavailable: #8a94a6;
+  --font-sans: "Inter", "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--color-surface);
+  color: var(--color-navy-900);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1, "cv11" 1;
+}
+.tabular { font-variant-numeric: tabular-nums; }
+.label-caps { font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--color-muted); }
+.panel { background: #fff; border: 1px solid var(--color-line); border-radius: 10px; }
+.hairline { border-color: var(--color-line); }
+@keyframes fp-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.fade-in { animation: fp-fade .25s ease-out both; }
+.focus-ring:focus-visible { outline: 2px solid var(--color-navy-600); outline-offset: 2px; }
+input, select, textarea { font: inherit; }
+
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .panel { border-color: #ccc; break-inside: avoid; }
+  .print-break { break-before: page; }
+  a { color: inherit; text-decoration: none; }
+}
+
+@media print {
+  body[data-print-only] .print-section { display: none !important; }
+  body[data-print-only="table"] .print-section:has([data-section="table"]),
+  body[data-print-only="timeline"] .print-section:has([data-section="timeline"]) { display: block !important; }
+  body[data-print-only] .print-hide { display: none !important; }
+}
