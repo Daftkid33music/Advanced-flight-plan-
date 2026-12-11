@@ -17,7 +17,7 @@ export function GeofsExportButton({ plan, variant = "secondary" }: { plan: Fligh
     try {
       const r = toGeofs(plan);
       download(r.fileName, geofsJson(r), "application/json");
-      setResult({ tone: r.warnings.length ? "warn" : "ok", text: `${r.fileName} downloaded (${r.points.length} points). In GeoFS, import it from the flight plan menu.`, warnings: r.warnings });
+      setResult({ tone: r.warnings.length ? "warn" : "ok", text: `${r.fileName} downloaded: ${r.points.length} points, ${r.speedCount} with an automatic speed (knots below the crossover altitude, Mach above). In GeoFS, import it from the flight plan menu: the autopilot takes each waypoint's altitude and speed when it becomes active.`, warnings: r.warnings });
     } catch (e) {
       setResult({ tone: "error", text: e instanceof GeofsExportError ? e.message : `GeoFS export failed: ${(e as Error).message}`, warnings: [] });
     }

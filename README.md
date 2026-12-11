@@ -33,7 +33,10 @@ Open http://localhost:3000. Without `FP_ADMIN_TOKEN`, the database is read-only.
 
 The **GeoFS** button (import page and profile page) downloads `DEP-ARR.json`, a waypoint array that
 GeoFS's flight-plan menu imports: `DPT`, `WPT`, `VOR`, `FIX` (`T_O_C` / `T_O_D`) and `DST` points with
-coordinates and navlog altitudes. The structure is checked by tests against a GeoFS file known to load
+coordinates, navlog altitudes and an automatic **speed per waypoint** (`spd`). GeoFS's autopilot
+applies each waypoint's altitude and speed when that waypoint becomes active: knots below the
+speed-schedule crossover altitude (navlog IAS), Mach (`"M0.78"`) above it and in cruise. Departure and
+arrival get no speed, because take-off and approach speeds depend on weight and configuration. The structure is checked by tests against a GeoFS file known to load
 (`samples/geofs-reference-LFPG-OMDB.json`). Runway headings use SimBrief's runway-analysis true course
 when the OFP contains it; otherwise they are estimated from the runway number (shown as a warning).
 The FLIGHT PROFILE **JSON** export is report data and is not meant to be loaded into a simulator.

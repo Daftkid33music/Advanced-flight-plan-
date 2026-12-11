@@ -121,7 +121,20 @@ const gplan = parseOfp(withCoords, { importMethod: "file" });
 const g = toGeofs(gplan);
 const out = JSON.parse(geofsJson(g)) as Record<string, unknown>[];
 test("top level is an array, one line", () => { assert.ok(Array.isArray(out)); assert.ok(!geofsJson(g).includes("\n")); });
-test("same key sets as the reference", () => out.forEach((p) => assert.ok(refKeySets.has(keySig(p)), keySig(p))));
+// "spd" is the per-waypoint speed GeoFS's flightPlan.import reads (see src/lib/export/geofs.ts)
+test("same key sets as the reference (+ spd)", () => out.forEach((p) => assert.ok(refKeySets.has(keySig(p)) || refKeySets.has(keySig(p).replace(",spd", "")), keySig(p))));
+test("airports carry no invented speed", () => { assert.equal(out[0].spd, undefined); assert.equal(out.at(-1)!.spd, undefined); });
+test("every navlog waypoint gets a speed", () => { assert.equal(g.speedCount, out.length - 2); out.slice(1, -1).forEach((p) => assert.ok(p.spd !== undefined, String(p.ident))); });
+test("knots below crossover = navlog IAS", () => { const f = gplan.navlog.find((x) => x.stage === "CLB" && (x.altitudeFt ?? 0) < 20000)!; assert.equal(out.find((p) => p.ident === f.ident)!.spd, f.iasKt); });
+test("Mach string in cruise (GeoFS 'M' format)", () => { const p = out.find((x) => x.ident === "T_O_C")!; assert.match(String(p.spd), /^M0\.\d{2}$/); });
+test("Mach above climb crossover (FL293 for 300 kt / M.78)", () => { const f = gplan.navlog.find((x) => x.stage === "CLB" && (x.altitudeFt ?? 0) > 30000 && x.ident !== "TOC"); if (f) assert.match(String(out.find((p) => p.ident === f.ident)!.spd), /^M/); });
+test("descent below crossover back to knots", () => { const f = gplan.navlog.filter((x) => x.stage === "DSC" && (x.altitudeFt ?? 99999) < 20000 && x.iasKt !== null).at(0)!; assert.equal(typeof out.find((p) => p.ident === f.ident)!.spd, "number"); });
+test("every spd parses like GeoFS's selectWaypoint does", () => out.filter((p) => p.spd !== undefined).forEach((p) => {
+  // GeoFS: parseInt(spd) in knots, or if String(spd) starts with "M": Mach = parseFloat(spd.substr(1))
+  const mach = String(p.spd).toUpperCase().startsWith("M");
+  if (mach) { assert.equal(typeof p.spd, "string"); const m = parseFloat((p.spd as string).substr(1)); assert.ok(m > 0.3 && m < 1, `${p.ident} ${p.spd}`); }
+  else { const k = parseInt(String(p.spd)); assert.ok(k >= 100 && k <= 400, `${p.ident} ${p.spd}`); }
+}));
 test("only point types used by the reference", () => out.forEach((p) => assert.ok(refTypes.has(p.type), String(p.type))));
 test("DPT first and DST last, at alt 0 with heading", () => { assert.equal(out[0].type, "DPT"); assert.equal(out[0].ident, "XDEP"); assert.equal(out[0].alt, 0); assert.equal(out.at(-1)!.type, "DST"); assert.equal(out.at(-1)!.ident, "XARR"); assert.equal(typeof out.at(-1)!.heading, "number"); });
 test("destination airport not duplicated as a waypoint", () => assert.equal(out.filter((p) => p.ident === "XARR").length, 1));
