@@ -6,6 +6,8 @@ export interface AirportInfo {
   name: string | null;
   elevationFt: number | null;
   runway: string | null;
+  /** True heading of the planned runway, from SimBrief runway-analysis data when present. */
+  runwayTrueHeading: number | null;
   lat: number | null;
   lon: number | null;
   metar: string | null;

@@ -20,6 +20,7 @@ export const SIMULATORS = [
   { id: "xp11", name: "X-Plane 11" },
   { id: "p3d", name: "Prepar3D" },
   { id: "fsx", name: "FSX / FSX:SE" },
+  { id: "geofs", name: "GeoFS" },
   { id: "other", name: "Other simulator" },
 ] as const;
 export type SimulatorId = (typeof SIMULATORS)[number]["id"];

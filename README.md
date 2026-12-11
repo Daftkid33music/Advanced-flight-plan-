@@ -2,7 +2,7 @@
 
 Turns a SimBrief OFP into an aircraft-specific, traceable flight profile: an interactive
 climb/cruise/descent graph, a flight-events breakdown, a chronological progression table,
-a timeline, and PDF / CSV / JSON / print exports.
+a timeline, PDF / CSV / JSON / print exports, and a **GeoFS flight-plan export**.
 
 > **For flight simulation use only.** Not for real-world flight planning, navigation or aircraft operation.
 
@@ -28,6 +28,15 @@ Open http://localhost:3000. Without `FP_ADMIN_TOKEN`, the database is read-only.
 2. **Confirm**: review departure, arrival, aircraft, cruise altitude, weights and conditions. Any manual correction is recorded next to the original value.
 3. **Aircraft**: manufacturer → family → exact variant → simulator → add-on, pre-selected from the OFP's ICAO type.
 4. **Profile**: graph, phase details, flight events, aircraft limits, speed schedules, progression table, timeline, sources, and exports.
+
+## GeoFS export
+
+The **GeoFS** button (import page and profile page) downloads `DEP-ARR.json`, a waypoint array that
+GeoFS's flight-plan menu imports: `DPT`, `WPT`, `VOR`, `FIX` (`T_O_C` / `T_O_D`) and `DST` points with
+coordinates and navlog altitudes. The structure is checked by tests against a GeoFS file known to load
+(`samples/geofs-reference-LFPG-OMDB.json`). Runway headings use SimBrief's runway-analysis true course
+when the OFP contains it; otherwise they are estimated from the runway number (shown as a warning).
+The FLIGHT PROFILE **JSON** export is report data and is not meant to be loaded into a simulator.
 
 ## Data reliability model
 

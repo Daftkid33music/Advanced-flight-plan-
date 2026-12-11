@@ -7,6 +7,7 @@ import { generateProfile, parseSpeedSchedule } from "../src/lib/engine/profile";
 import { resolveAircraft } from "../src/lib/aircraft/resolve";
 import { buildSeedDatabase } from "../src/lib/aircraft/seed";
 import type { AircraftDatabase } from "../src/lib/aircraft/types";
+import { geofsJson, toGeofs, GeofsExportError } from "../src/lib/export/geofs";
 
 let passed = 0;
 const test = (name: string, fn: () => void) => {
@@ -106,5 +107,34 @@ test("short low flight (no FL100) has no climb/approach phases", () => {
 });
 test("single navlog fix object (not array) accepted", () => { const r = JSON.parse(text); r.navlog.fix = r.navlog.fix[5]; assert.equal(parseOfp(r, { importMethod: "file" }).navlog.length, 1); });
 void raw;
+
+console.log("GeoFS export (structure of a GeoFS file that loads: samples/geofs-reference-LFPG-OMDB.json)");
+const ref = JSON.parse(readFileSync("samples/geofs-reference-LFPG-OMDB.json", "utf8")) as Record<string, unknown>[];
+const keySig = (p: Record<string, unknown>) => Object.keys(p).join(",");
+const refKeySets = new Set(ref.map(keySig));
+const refTypes = new Set(ref.map((p) => p.type));
+const withCoords = JSON.parse(text);
+withCoords.origin.pos_lat = "49.02325"; withCoords.origin.pos_long = "2.56212";
+withCoords.destination.pos_lat = "25.23592"; withCoords.destination.pos_long = "55.39488";
+withCoords.navlog.fix.forEach((f: Record<string, string>, i: number) => { f.pos_lat = String(48 - i * 0.5 + 0.123456); f.pos_long = String(3 + i * 0.7); if (i === 3) f.type = "vor"; });
+const gplan = parseOfp(withCoords, { importMethod: "file" });
+const g = toGeofs(gplan);
+const out = JSON.parse(geofsJson(g)) as Record<string, unknown>[];
+test("top level is an array, one line", () => { assert.ok(Array.isArray(out)); assert.ok(!geofsJson(g).includes("\n")); });
+test("same key sets as the reference", () => out.forEach((p) => assert.ok(refKeySets.has(keySig(p)), keySig(p))));
+test("only point types used by the reference", () => out.forEach((p) => assert.ok(refTypes.has(p.type), String(p.type))));
+test("DPT first and DST last, at alt 0 with heading", () => { assert.equal(out[0].type, "DPT"); assert.equal(out[0].ident, "XDEP"); assert.equal(out[0].alt, 0); assert.equal(out.at(-1)!.type, "DST"); assert.equal(out.at(-1)!.ident, "XARR"); assert.equal(typeof out.at(-1)!.heading, "number"); });
+test("destination airport not duplicated as a waypoint", () => assert.equal(out.filter((p) => p.ident === "XARR").length, 1));
+test("TOC/TOD written as T_O_C/T_O_D of type FIX", () => { assert.equal(out.find((p) => p.ident === "T_O_C")?.type, "FIX"); assert.equal(out.find((p) => p.ident === "T_O_D")?.type, "FIX"); });
+test("VOR kept as VOR", () => assert.ok(out.some((p) => p.type === "VOR")));
+test("coordinates rounded to 5 decimals, altitudes integer feet", () => out.forEach((p) => { assert.ok((String(p.lat).split(".")[1]?.length ?? 0) <= 5); assert.ok((String(p.lon).split(".")[1]?.length ?? 0) <= 5); assert.ok(Number.isInteger(p.alt)); }));
+test("altitudes taken unchanged from the navlog", () => assert.equal(out.find((p) => p.ident === "T_O_C")?.alt, gplan.navlog.find((f) => f.ident === "TOC")!.altitudeFt));
+test("runway heading estimated from designator, with warning", () => { assert.equal(out[0].heading, 90); assert.ok(g.warnings.some((w) => w.includes("09L"))); });
+test("runway true course from SimBrief TLR preferred", () => {
+  const r = JSON.parse(JSON.stringify(withCoords)); r.tlr = { takeoff: { runway: [{ identifier: "09L", true_course: "86.6" }] } };
+  assert.equal(toGeofs(parseOfp(r, { importMethod: "file" })).points[0].heading, 87);
+});
+test("file named DEP-ARR.json like the reference", () => assert.equal(g.fileName, "XDEP-XARR.json"));
+test("missing airport coordinates → clear error", () => assert.throws(() => toGeofs(plan), GeofsExportError));
 
 console.log(`\n${passed} tests passed${process.exitCode ? " — FAILURES above" : ""}`);

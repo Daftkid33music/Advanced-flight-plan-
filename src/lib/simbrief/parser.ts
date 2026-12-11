@@ -62,6 +62,19 @@ function parseMach(v: unknown): number | null {
   return null;
 }
 
+/**
+ * True course of the planned runway from SimBrief's runway analysis section
+ * (tlr.takeoff / tlr.landing → runway[] { identifier, true_course }), when the OFP has it.
+ */
+function runwayHeading(data: Obj, phase: "takeoff" | "landing", rwy: string | null): number | null {
+  if (!rwy) return null;
+  const raw = get(data, `tlr.${phase}.runway`);
+  const list: unknown[] = Array.isArray(raw) ? raw : isObj(raw) ? [raw] : [];
+  const r = list.find((x) => isObj(x) && str(x.identifier)?.toUpperCase() === rwy.toUpperCase());
+  const h = r ? numv(get(r, "true_course")) : null;
+  return h !== null && h >= 0 && h <= 360 ? h : null;
+}
+
 function airport(o: unknown): AirportInfo {
   return {
     icao: str(get(o, "icao_code")),
@@ -69,6 +82,7 @@ function airport(o: unknown): AirportInfo {
     name: str(get(o, "name")),
     elevationFt: numv(get(o, "elevation")),
     runway: str(get(o, "plan_rwy")),
+    runwayTrueHeading: null,
     lat: numv(get(o, "pos_lat")),
     lon: numv(get(o, "pos_long")),
     metar: str(get(o, "metar")),
@@ -127,6 +141,8 @@ export function parseOfp(data: unknown, meta: Pick<FlightPlan, "importMethod"> &
 
   const origin = airport(data.origin);
   const destination = airport(data.destination);
+  origin.runwayTrueHeading = runwayHeading(data, "takeoff", origin.runway);
+  destination.runwayTrueHeading = runwayHeading(data, "landing", destination.runway);
   const altRaw = data.alternate;
   const alternate = isObj(altRaw) ? airport(altRaw) : Array.isArray(altRaw) && isObj(altRaw[0]) ? airport(altRaw[0]) : null;
 

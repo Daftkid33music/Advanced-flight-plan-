@@ -5,6 +5,7 @@ import { annotationRefs, ProfileChart } from "@/components/ProfileChart";
 import { ProgressionTable } from "@/components/ProgressionTable";
 import { Stepper } from "@/components/Shell";
 import { Timeline } from "@/components/Timeline";
+import { GeofsExportButton } from "@/components/GeofsExport";
 import { Button, Card, cx, LinkButton, Notice, PageHeader, ReliabilityBadge, Spinner } from "@/components/ui";
 import { resolveAircraft } from "@/lib/aircraft/resolve";
 import { SIMULATORS } from "@/lib/aircraft/types";
@@ -76,7 +77,8 @@ export default function ProfilePage() {
           <>
             <Button variant="primary" onClick={() => exportAs("pdf")} disabled={!!busy}>{busy === "pdf" ? <Spinner /> : "↓"} PDF</Button>
             <Button onClick={() => exportAs("csv")} disabled={!!busy}>CSV</Button>
-            <Button onClick={() => exportAs("json")} disabled={!!busy}>JSON</Button>
+            <Button onClick={() => exportAs("json")} disabled={!!busy} title="FLIGHT PROFILE report data (not a simulator flight plan)">JSON</Button>
+            <GeofsExportButton plan={plan} />
             <Button onClick={() => window.print()}>Print</Button>
           </>
         }
